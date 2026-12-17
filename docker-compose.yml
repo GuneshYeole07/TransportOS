@@ -18,6 +18,7 @@ services:
       TOS_DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/transportos
       TOS_REDIS_URL: redis://redis:6379/0
       TOS_STORAGE_DIR: /app/storage
+      FORWARDED_ALLOW_IPS: "*"  # requests arrive via the web container's proxy
     volumes: [docs:/app/storage]
     depends_on: { db: { condition: service_healthy }, redis: { condition: service_started } }
     ports: ["8000:8000"]
@@ -34,8 +35,7 @@ services:
     environment: { TOS_DATABASE_URL: "postgresql+psycopg://postgres:postgres@db:5432/transportos", TOS_REDIS_URL: "redis://redis:6379/0" }
     depends_on: [api]
   web:
-    build: ./frontend
-    environment: { TOS_API_URL: "http://api:8000" }
+    build: { context: ./frontend, args: { TOS_API_URL: "http://api:8000" } }
     depends_on: [api]
     ports: ["3000:3000"]
 volumes: { pgdata: {}, docs: {}, objects: {} }
