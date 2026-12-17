@@ -1,3 +1,5 @@
+# Documents are stored on the "docs" volume. For production use S3-compatible storage
+# (e.g. Cloudflare R2 or AWS S3) via TOS_STORAGE_BACKEND=s3 and TOS_S3_* settings.
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -6,11 +8,6 @@ services:
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 10 }
   redis:
     image: redis:7-alpine
-  minio:  # S3-compatible object storage for documents
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    environment: { MINIO_ROOT_USER: minio, MINIO_ROOT_PASSWORD: minio-secret-change-me }
-    volumes: [objects:/data]
   api:
     build: ./backend
     env_file: ./backend/.env.example
@@ -38,4 +35,4 @@ services:
     build: { context: ./frontend, args: { TOS_API_URL: "http://api:8000" } }
     depends_on: [api]
     ports: ["3000:3000"]
-volumes: { pgdata: {}, docs: {}, objects: {} }
+volumes: { pgdata: {}, docs: {} }
