@@ -49,6 +49,10 @@ docker compose up --build
 docker compose exec api python -m app.seed
 ```
 
+## Deploy to a server
+
+Step-by-step guide for a free, always-on Oracle Cloud server (works on ARM and x86), with optional HTTPS via Cloudflare Tunnel: [deploy/oracle/README.md](deploy/oracle/README.md).
+
 ## Demo accounts (password `Demo@12345`)
 
 | Email | Role |
