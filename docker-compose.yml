@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: transportos }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 10 }
+  redis:
+    image: redis:7-alpine
+  minio:  # S3-compatible object storage for documents
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment: { MINIO_ROOT_USER: minio, MINIO_ROOT_PASSWORD: minio-secret-change-me }
+    volumes: [objects:/data]
+  api:
+    build: ./backend
+    env_file: ./backend/.env.example
+    environment:
+      TOS_DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/transportos
+      TOS_REDIS_URL: redis://redis:6379/0
+      TOS_STORAGE_DIR: /app/storage
+    volumes: [docs:/app/storage]
+    depends_on: { db: { condition: service_healthy }, redis: { condition: service_started } }
+    ports: ["8000:8000"]
+  worker:
+    build: ./backend
+    command: celery -A app.workers.celery_app worker -l info
+    env_file: ./backend/.env.example
+    environment: { TOS_DATABASE_URL: "postgresql+psycopg://postgres:postgres@db:5432/transportos", TOS_REDIS_URL: "redis://redis:6379/0", TOS_STORAGE_DIR: /app/storage }
+    volumes: [docs:/app/storage]
+    depends_on: [api]
+  beat:
+    build: ./backend
+    command: celery -A app.workers.celery_app beat -l info
+    environment: { TOS_DATABASE_URL: "postgresql+psycopg://postgres:postgres@db:5432/transportos", TOS_REDIS_URL: "redis://redis:6379/0" }
+    depends_on: [api]
+  web:
+    build: ./frontend
+    environment: { TOS_API_URL: "http://api:8000" }
+    depends_on: [api]
+    ports: ["3000:3000"]
+volumes: { pgdata: {}, docs: {}, objects: {} }
